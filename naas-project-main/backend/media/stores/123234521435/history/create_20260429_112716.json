@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T11:27:16.250416",
+  "changes": {
+    "store": "RIchmond SS",
+    "store_code": "123234521435",
+    "city": "BLR",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}

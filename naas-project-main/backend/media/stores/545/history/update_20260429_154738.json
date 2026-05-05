@@ -1,0 +1,14 @@
+{
+  "type": "update",
+  "timestamp": "2026-04-29T15:47:38.402195",
+  "changes": {
+    "floor_plan_files": {
+      "old_value": "[]",
+      "new_value": "[{'name': 'bharati sakri.pdf', 'path': '', 'url': ''}]"
+    },
+    "has_floor_plan": {
+      "old_value": "False",
+      "new_value": "True"
+    }
+  }
+}

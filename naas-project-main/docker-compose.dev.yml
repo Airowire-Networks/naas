@@ -1,0 +1,24 @@
+# =============================================================
+# docker-compose.dev.yml — Development overrides
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# =============================================================
+
+services:
+
+  backend:
+    environment:
+      DEBUG: "True"
+
+  # Replace the nginx-based frontend with the Vite dev server
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules          # anonymous volume keeps container node_modules
+    environment:
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000}
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]

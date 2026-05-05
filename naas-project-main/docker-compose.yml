@@ -1,0 +1,77 @@
+# =============================================================
+# docker-compose.yml — Full-stack: PostgreSQL + Django + React
+# =============================================================
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-naas_db}
+      POSTGRES_USER:     ${DB_USER:-naas_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-naas_password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-naas_user} -d ${DB_NAME:-naas_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app_network
+
+  # ── Django / Gunicorn backend ──────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # ✅ FIXED: using root endpoint instead of missing /api/health/
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - app_network
+
+  # ── React frontend (production nginx) ─────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app_network
+
+# ── Volumes ─────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  media_data:
+
+# ── Network ─────────────────────────────────────────────────
+networks:
+  app_network:
+    driver: bridge

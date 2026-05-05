@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T11:24:11.141851",
+  "changes": {
+    "store": "bbb",
+    "store_code": "9090",
+    "city": "BLM",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "existing"
+  }
+}

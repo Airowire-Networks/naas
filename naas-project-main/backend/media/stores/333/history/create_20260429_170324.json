@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T17:03:24.169608",
+  "changes": {
+    "store": "abs",
+    "store_code": "333",
+    "city": "Bengalore",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}

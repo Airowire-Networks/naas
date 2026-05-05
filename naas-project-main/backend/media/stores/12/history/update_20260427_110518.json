@@ -1,0 +1,14 @@
+{
+  "type": "update",
+  "timestamp": "2026-04-27T11:05:18.764988",
+  "changes": {
+    "floor_plan_files": {
+      "old_value": "[]",
+      "new_value": "[{'name': 'Screenshot (78).png', 'path': '', 'url': ''}]"
+    },
+    "has_floor_plan": {
+      "old_value": "False",
+      "new_value": "True"
+    }
+  }
+}
