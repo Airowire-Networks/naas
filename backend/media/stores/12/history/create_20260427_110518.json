@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-27T11:05:18.619624",
+  "changes": {
+    "store": "wer",
+    "store_code": "12",
+    "city": "BLR",
+    "location": "hsr",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-28T17:29:45.257383",
+  "changes": {
+    "store": "Richmond",
+    "store_code": "12345",
+    "city": "BNG",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}

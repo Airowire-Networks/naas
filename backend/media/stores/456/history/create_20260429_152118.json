@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T15:21:18.908149",
+  "changes": {
+    "store": "kkk",
+    "store_code": "456",
+    "city": "Lck",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}

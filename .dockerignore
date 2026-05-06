@@ -1,0 +1,49 @@
+# =============================================================
+# .dockerignore (root) — excludes files from the frontend build context
+# =============================================================
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build output
+dist/
+build/
+.cache/
+
+# Backend (not needed in frontend image)
+backend/
+supabase/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Docs / CI artefacts
+*.md
+*.sql
+*.csv
+*.bat
+*.ps1
+*.log
+.github/
+
+# Test
+coverage/
+.nyc_output/

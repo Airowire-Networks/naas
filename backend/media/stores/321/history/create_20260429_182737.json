@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T18:27:37.608052",
+  "changes": {
+    "store": "Btm",
+    "store_code": "321",
+    "city": "BTM",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "new"
+  }
+}
