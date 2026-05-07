@@ -13,11 +13,12 @@ WORKDIR /app
 
 # Copy dependency manifests first for better layer caching
 COPY frontend/package.json frontend/package-lock.json ./
- Clean install — fails fast if lock file is out of sync
+
+# Clean install — fails fast if lock file is out of sync
 RUN npm ci --frozen-lockfile
 
 # Copy source
-COPY . .
+COPY frontend/ .
 
 # Produce the optimised production bundle
 RUN npm run build

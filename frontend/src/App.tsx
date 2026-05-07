@@ -82,7 +82,7 @@ const App = () => (
             <Route path="/fortimanager" element={<ProtectedRoute><FortiManagerOverview /></ProtectedRoute>} />
             <Route path="/fortimanager/settings" element={<ProtectedRoute><FortiManagerSettings /></ProtectedRoute>} />
             <Route path="/fortimanager/monitoring" element={<ProtectedRoute><FortiManagerMonitoring /></ProtectedRoute>} />
-            <Route path="/sales-management" element={<ProtectedRoute><SalesManagement /></ProtectedRoute>} />
+            <Route path="/sales-management" element={<SalesManagement />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -1,181 +1,233 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Download } from "lucide-react";
-import * as XLSX from "xlsx";
+import React, { useEffect, useState } from "react";
+import { Search, Plus, Download, Trash2 } from "lucide-react";
 
-interface Store {
-  id: string;
+type StoreType = {
   store_name: string;
   store_code: string;
-  status: "active" | "cancel";
-}
+  status: string;
+  active_po: string;
+  passive_po: string;
+};
 
-const MOCK_STORES: Store[] = [
-  { id: "1", store_name: "Bangalore Store", store_code: "BAL-001", status: "active" },
-  { id: "2", store_name: "Mumbai Store", store_code: "MUM-002", status: "active" },
-];
-
-export default function SalesManagement() {
-  const [stores, setStores] = useState<Store[]>(MOCK_STORES);
-  const [filteredStores, setFilteredStores] = useState<Store[]>(MOCK_STORES);
+const SalesManagement = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [stores, setStores] = useState<StoreType[]>([
+    {
+      store_name: "Bangalore Store",
+      store_code: "BAL-001",
+      status: "Active",
+      active_po: "",
+      passive_po: "",
+    },
+    {
+      store_name: "Mumbai Store",
+      store_code: "MUM-002",
+      status: "Active",
+      active_po: "",
+      passive_po: "",
+    },
+    {
+      store_name: "Delhi Store",
+      store_code: "DEL-003",
+      status: "Cancel",
+      active_po: "",
+      passive_po: "",
+    },
+    {
+      store_name: "Chennai Store",
+      store_code: "CHN-004",
+      status: "Active",
+      active_po: "",
+      passive_po: "",
+    },
+  ]);
 
-  const [storeName, setStoreName] = useState("");
-  const [storeCode, setStoreCode] = useState("");
-  const [storeStatus, setStoreStatus] = useState<"active" | "cancel">("active");
-
-  const navigate = useNavigate();
-
-  // ✅ FIXED REDIRECT
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/auth");
-    }
-  }, [navigate]);
+  const [filteredStores, setFilteredStores] = useState(stores);
 
   useEffect(() => {
     let result = stores;
+
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
+
       result = result.filter(
         (s) =>
           s.store_name.toLowerCase().includes(q) ||
           s.store_code.toLowerCase().includes(q)
       );
     }
+
     setFilteredStores(result);
-  }, [stores, searchQuery]);
+  }, [searchQuery, stores]);
 
-  function resetForm() {
-    setStoreName("");
-    setStoreCode("");
-    setStoreStatus("active");
-  }
-
-  function handleAddStore(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!storeName.trim() || !storeCode.trim()) {
-      alert("Store Name and Store Code are required");
-      return;
-    }
-
-    const newStore: Store = {
-      id: String(Date.now()),
-      store_name: storeName,
-      store_code: storeCode,
-      status: storeStatus,
-    };
-
-    setStores((prev) => [newStore, ...prev]);
-
-    setAddDialogOpen(false);
-    resetForm();
-  }
-
-  function handleDownload() {
-    const headers = ["Store Name", "Store Code", "Status"];
-    const data = stores.map((s) => [s.store_name, s.store_code, s.status]);
-
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Sales");
-
-    XLSX.writeFile(wb, "sales.xlsx");
-  }
+  const totalStores = stores.length;
+  const activeStores = stores.filter((s) => s.status === "Active").length;
+  const cancelStores = stores.filter((s) => s.status === "Cancel").length;
 
   return (
-    <div className="p-8">
-      <div className="flex justify-between mb-6">
-        <h1 className="text-2xl font-bold">Sales Management</h1>
+    <div className="p-6 bg-[#f5f7fb] min-h-screen">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-5xl font-bold text-[#0f172a]">
+            Sales Management
+          </h1>
 
-        <div className="flex gap-2">
-          <Button onClick={handleDownload}>
-            <Download size={16} />
-          </Button>
+          <p className="text-gray-500 mt-2 text-lg">
+            Manage stores and additional positions
+          </p>
+        </div>
 
-          <Button onClick={() => setAddDialogOpen(true)}>
-            <Plus size={16} />
-          </Button>
+        <div className="flex gap-3">
+          <button className="bg-white border rounded-lg p-3 shadow-sm hover:bg-gray-100">
+            <Download size={18} />
+          </button>
+
+          <button className="bg-blue-600 text-white rounded-lg p-3 hover:bg-blue-700">
+            <Plus size={18} />
+          </button>
         </div>
       </div>
 
-      <Input
-        placeholder="Search..."
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        className="mb-4"
-      />
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-6 mb-8">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border">
+          <p className="text-gray-500 mb-2">Total Stores</p>
 
-      <Card>
-        <CardContent>
-          <table className="w-full">
+          <div className="flex items-center justify-between">
+            <h2 className="text-4xl font-bold">{totalStores}</h2>
+
+            <div className="text-blue-500 text-3xl">🏢</div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 shadow-sm border">
+          <p className="text-gray-500 mb-2">Active Stores</p>
+
+          <div className="flex items-center justify-between">
+            <h2 className="text-4xl font-bold text-green-600">
+              {activeStores}
+            </h2>
+
+            <div className="text-green-500 text-3xl">🏬</div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 shadow-sm border">
+          <p className="text-gray-500 mb-2">Cancel Stores</p>
+
+          <div className="flex items-center justify-between">
+            <h2 className="text-4xl font-bold text-red-500">
+              {cancelStores}
+            </h2>
+
+            <div className="text-red-500 text-3xl">🏪</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Table Card */}
+      <div className="bg-white rounded-2xl shadow-sm border p-6">
+        {/* Search */}
+        <div className="flex items-center justify-between mb-6 gap-4">
+          <div className="relative w-full">
+            <Search
+              className="absolute left-3 top-3 text-gray-400"
+              size={18}
+            />
+
+            <input
+              type="text"
+              placeholder="Search by store name or code..."
+              className="w-full border rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <button className="bg-green-500 text-white px-5 py-3 rounded-xl flex items-center gap-2 hover:bg-green-600 whitespace-nowrap">
+            <Plus size={18} />
+            Add Column
+          </button>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-auto">
+          <table className="w-full border-separate border-spacing-y-4">
             <thead>
-              <tr>
-                <th>Store Name</th>
-                <th>Store Code</th>
-                <th>Status</th>
+              <tr className="text-left text-gray-600">
+                <th className="pb-2">Store Name</th>
+                <th className="pb-2">Store Code</th>
+                <th className="pb-2">Status</th>
+                <th className="pb-2">Active PO</th>
+                <th className="pb-2 text-center">
+                  <Trash2 className="text-red-500" size={16} />
+                </th>
+                <th className="pb-2">Passive PO</th>
+                <th className="pb-2 text-center">
+                  <Trash2 className="text-red-500" size={16} />
+                </th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredStores.map((store) => (
-                <tr key={store.id}>
-                  <td>{store.store_name}</td>
-                  <td>{store.store_code}</td>
-                  <td>{store.status}</td>
+              {filteredStores.map((store, index) => (
+                <tr
+                  key={index}
+                  className="bg-[#fafafa] rounded-xl shadow-sm"
+                >
+                  <td className="py-4 px-3 font-medium">
+                    {store.store_name}
+                  </td>
+
+                  <td className="py-4 px-3 text-gray-600">
+                    {store.store_code}
+                  </td>
+
+                  <td className="py-4 px-3">
+                    <span
+                      className={`px-4 py-1 rounded-full text-sm font-medium ${
+                        store.status === "Active"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-red-100 text-red-600"
+                      }`}
+                    >
+                      {store.status}
+                    </span>
+                  </td>
+
+                  <td className="py-4 px-3">
+                    <input
+                      type="text"
+                      placeholder="Type value..."
+                      className="border rounded-lg px-3 py-2 w-full outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+
+                    <p className="text-xs text-gray-400 mt-1">
+                      Allowed: text, number
+                    </p>
+                  </td>
+
+                  <td className="text-center text-gray-300">—</td>
+
+                  <td className="py-4 px-3 text-gray-300">—</td>
+
+                  <td className="text-center text-gray-300">—</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
-
-      {/* Add Store Dialog */}
-      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Store</DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleAddStore} className="space-y-3">
-            <Input
-              value={storeName}
-              onChange={(e) => setStoreName(e.target.value)}
-              placeholder="Store Name"
-            />
-
-            <Input
-              value={storeCode}
-              onChange={(e) => setStoreCode(e.target.value)}
-              placeholder="Store Code"
-            />
-
-            <Select
-              value={storeStatus}
-              onValueChange={(v) => setStoreStatus(v as any)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="cancel">Cancel</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button type="submit">Save</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </div>
     </div>
   );
-}
+};
+
+export default SalesManagement;     
+
+       
+     
+               
+           
+
