@@ -1,7 +1,5 @@
 /**
  * Role-Based Access Control Configuration
- * Roles: admin (unrestricted) | operations | finance | project_manager |
- *        engineering | vendors | isp | network | reports
  */
 
 export type UserType =
@@ -38,17 +36,19 @@ export interface MenuItem {
   subItems: MenuItem[];
 }
 
-// ── Shared route blocks ──────────────────────────────────────────────
+// ── Shared routes ───────────────────────────────────────────
 const commonRoutes = ['/dashboard', '/documents', '/profile', '/upload'];
 
-// Admin has unrestricted access (empty array means pass-through for `canAccessRoute`)
-// Non-admin users: explicitly whitelisted routes only
 const allowedRoutesByRole: Record<UserType, string[]> = {
-  admin: [], // Empty = unrestricted access to all routes
+  admin: ['*'],
+
   operations: [...commonRoutes, '/inventory', '/delivery', '/labelling', '/sales-management'],
+
   finance: [...commonRoutes, '/subscriptions', '/invoices', '/sales-management'],
+
   project_manager: [
     ...commonRoutes,
+    '/sales-management', // ✅ FIXED
     '/inventory', '/delivery', '/labelling',
     '/project-manager', '/project-manager/dashboard',
     '/project-manager/load-site', '/project-manager/device-configurations',
@@ -57,40 +57,52 @@ const allowedRoutesByRole: Record<UserType, string[]> = {
     '/vendors/overview', '/vendors/board', '/vendors/passive', '/vendors/isp',
     '/invoices',
   ],
-  engineering: [...commonRoutes, '/engineering/my-heatmaps', '/engineering/device-configurations'],
-  vendors: [...commonRoutes, '/vendors', '/vendors/overview', '/vendors/board', '/vendors/passive', '/vendors/isp'],
+
+  engineering: [
+    ...commonRoutes,
+    '/sales-management', // optional access
+    '/engineering/my-heatmaps',
+    '/engineering/device-configurations'
+  ],
+
+  vendors: [
+    ...commonRoutes,
+    '/vendors', '/vendors/overview', '/vendors/board',
+    '/vendors/passive', '/vendors/isp'
+  ],
+
   isp: [...commonRoutes, '/isp-management'],
   network: [...commonRoutes, '/network-operations'],
   reports: [...commonRoutes, '/reports'],
 };
 
-// Admin-only routes that require explicit admin role (these are NEVER in allowedRoutesByRole)
-const ADMIN_ONLY_ROUTES = ['/users', '/roles', '/role-comparison'];
-
-
-// Routes that are reserved for the engineering role only — admins use project-manager equivalents
-const ENGINEERING_ONLY_ROUTES = ['/engineering'];
-
-/**
- * Returns true if the given role may access the route.
- * Admin: always true except engineering-specific routes. Others: whitelisted routes only.
- */
-export function canAccessRoute(userType: UserType | undefined, routePath: string): boolean {
+// ── Access control ───────────────────────────────────────────
+export function canAccessRoute(
+  userType: UserType | undefined,
+  routePath: string
+): boolean {
   if (!userType) return false;
 
-  if (userType === 'admin') {
-    return true;
-  }
+  if (userType === 'admin') return true;
 
   const allowed = allowedRoutesByRole[userType] ?? commonRoutes;
+
   return allowed.some(route =>
-    routePath === route || (route !== '/' && routePath.startsWith(route + '/'))
+    route === '*' ||
+    routePath === route ||
+    (route !== '/' && routePath.startsWith(route + '/'))
   );
 }
 
-// ── Menu building blocks ─────────────────────────────────────────────
+// ── Menu definitions ─────────────────────────────────────────
 const MENU_DASHBOARD: MenuItem = { title: 'Dashboard', url: '/dashboard', subItems: [] };
 const MENU_DOCUMENTS: MenuItem = { title: 'Documents', url: '/documents', subItems: [] };
+
+const MENU_SALES: MenuItem = {
+  title: 'Sales Management',
+  url: '/sales-management', // ✅ FIXED
+  subItems: []
+};
 
 const MENU_OPERATIONS: MenuItem = {
   title: 'Operations', url: '',
@@ -110,7 +122,8 @@ const MENU_FINANCE: MenuItem = {
 };
 
 const MENU_PROJECT_OPERATIONS: MenuItem = {
-  title: 'Project Operations', url: '/project-manager/dashboard',
+  title: 'Project Operations',
+  url: '/project-manager/dashboard',
   subItems: [
     { title: 'Dashboard', url: '/project-manager/dashboard', subItems: [] },
     { title: 'Stores', url: '/stores/add', subItems: [] },
@@ -143,16 +156,6 @@ const MENU_VENDORS: MenuItem = {
 const MENU_ISP: MenuItem = { title: 'ISP Management', url: '/isp-management', subItems: [] };
 const MENU_NETWORK: MenuItem = { title: 'Network Operations', url: '/network-operations', subItems: [] };
 const MENU_REPORTS: MenuItem = { title: 'Reports', url: '/reports', subItems: [] };
-const MENU_SALES: MenuItem = { title: 'Sales Management', url: '/sales-management', subItems: [] };
-
-const MENU_FORTIMANAGER: MenuItem = {
-  title: 'FortiManager', url: '/fortimanager',
-  subItems: [
-    { title: 'Overview', url: '/fortimanager', subItems: [] },
-    { title: 'Settings', url: '/fortimanager/settings', subItems: [] },
-    { title: 'Monitoring', url: '/fortimanager/monitoring', subItems: [] },
-  ],
-};
 
 const MENU_SETTINGS_ADMIN: MenuItem = {
   title: 'Settings', url: '',
@@ -163,7 +166,7 @@ const MENU_SETTINGS_ADMIN: MenuItem = {
   ],
 };
 
-// ── Menu per role ────────────────────────────────────────────────────
+// ── Menu per role ────────────────────────────────────────────
 export const menuByType: Record<UserType, MenuItem[]> = {
   admin: [
     MENU_DASHBOARD,
@@ -177,32 +180,35 @@ export const menuByType: Record<UserType, MenuItem[]> = {
     MENU_ISP,
     MENU_NETWORK,
     MENU_REPORTS,
-    MENU_FORTIMANAGER,
     MENU_SETTINGS_ADMIN,
   ],
   operations: [MENU_DASHBOARD, MENU_SALES, MENU_OPERATIONS, MENU_DOCUMENTS],
   finance: [MENU_DASHBOARD, MENU_SALES, MENU_FINANCE, MENU_DOCUMENTS],
-  project_manager: [MENU_DASHBOARD, MENU_OPERATIONS, MENU_PROJECT_OPERATIONS, MENU_VENDORS, MENU_FINANCE, MENU_DOCUMENTS],
-  engineering:     [MENU_DASHBOARD, MENU_ENGINEERING, MENU_DOCUMENTS],
-  vendors:         [MENU_DASHBOARD, MENU_VENDORS, MENU_DOCUMENTS],
-  isp:             [MENU_DASHBOARD, MENU_ISP, MENU_DOCUMENTS],
-  network:         [MENU_DASHBOARD, MENU_NETWORK, MENU_DOCUMENTS],
-  reports:         [MENU_DASHBOARD, MENU_REPORTS, MENU_DOCUMENTS],
+  project_manager: [
+    MENU_DASHBOARD,
+    MENU_SALES, // ✅ FIXED
+    MENU_OPERATIONS,
+    MENU_PROJECT_OPERATIONS,
+    MENU_VENDORS,
+    MENU_FINANCE,
+    MENU_DOCUMENTS
+  ],
+  engineering: [MENU_DASHBOARD, MENU_ENGINEERING, MENU_DOCUMENTS],
+  vendors: [MENU_DASHBOARD, MENU_VENDORS, MENU_DOCUMENTS],
+  isp: [MENU_DASHBOARD, MENU_ISP, MENU_DOCUMENTS],
+  network: [MENU_DASHBOARD, MENU_NETWORK, MENU_DOCUMENTS],
+  reports: [MENU_DASHBOARD, MENU_REPORTS, MENU_DOCUMENTS],
 };
 
-/** Get sidebar menu items for a user type */
+// ── Helpers ─────────────────────────────────────────────────
 export function getMenuForUserType(userType: UserType | undefined): MenuItem[] {
   if (!userType || !menuByType[userType]) return [];
   return menuByType[userType];
 }
 
-/**
- * Get the landing page route for a given role.
- * This is used to redirect users immediately after login to their role-specific dashboard.
- */
 export function getLandingPageForRole(userType: UserType | undefined): string {
   if (!userType) return '/dashboard';
-  
+
   const landingPages: Record<UserType, string> = {
     admin: '/dashboard',
     operations: '/dashboard',
@@ -214,20 +220,11 @@ export function getLandingPageForRole(userType: UserType | undefined): string {
     network: '/dashboard',
     reports: '/dashboard',
   };
-  
+
   return landingPages[userType] || '/dashboard';
 }
 
-/**
- * Verify if a role can access admin-only pages (Users, Roles, Settings)
- */
+// ✅ REQUIRED (fixes your build error)
 export function isAdminRole(userType: UserType | undefined): boolean {
   return userType === 'admin';
-}
-
-/**
- * Get protected (admin-only) routes
- */
-export function getAdminOnlyRoutes(): string[] {
-  return ['/users', '/roles', '/role-comparison', '/settings'];
 }

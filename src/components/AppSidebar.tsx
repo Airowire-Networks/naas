@@ -1,40 +1,36 @@
-import { LayoutDashboard, Store, Upload, Package, Calendar, FolderKanban, LogOut, Users as UsersIcon, ChevronRight, Map as MapIcon, Wrench, FileText, Settings as SettingsIcon, Tag, Truck, Wifi, Settings, Network, BarChart3 } from "lucide-react";
-import { NavLink } from "@/components/NavLink";
-import { useLocation, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard, Store, Package, Calendar, FolderKanban,
+  LogOut, Users as UsersIcon, ChevronRight, Map as MapIcon,
+  Wrench, FileText, Settings as SettingsIcon, Tag, Truck,
+  Wifi, Settings, Network, BarChart3
+} from "lucide-react";
+
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useFeatureFlags } from '@/hooks/useFeatureFlags';
-import { supabase } from "@/integrations/supabase/client";
 
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubItem,
-  SidebarMenuSubButton,
-  SidebarTrigger,
-  useSidebar,
-  SidebarHeader,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem,
+  SidebarMenuSubButton, SidebarTrigger, useSidebar, SidebarHeader,
 } from "@/components/ui/sidebar";
+
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
+  Collapsible, CollapsibleContent, CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
+
+// ================= MENU =================
 const catalogItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Sales Management", url: "/sales-management", icon: Store },
-  { 
-    title: "Operations", 
-    url: "/operations", 
+
+  {
+    title: "Operations",
+    url: "/operations",
     icon: Package,
     subItems: [
       { title: "Inventory", url: "/inventory", icon: Package },
@@ -42,40 +38,45 @@ const catalogItems = [
       { title: "Labelling", url: "/labelling", icon: Tag }
     ]
   },
-  { 
-    title: "Finance", 
-    url: "/finance", 
+
+  {
+    title: "Finance",
+    url: "/finance",
     icon: Calendar,
     subItems: [
       { title: "Subscriptions", url: "/subscriptions", icon: Calendar },
       { title: "Invoices", url: "/invoices", icon: FileText }
     ]
   },
-  { 
-    title: "Project Operations", 
-    url: "/project-manager", 
+
+  {
+    title: "Project Operations",
+    url: "/project-manager",
     icon: FolderKanban,
     subItems: [
-  { title: "Dashboard", url: "/project-manager/dashboard", icon: LayoutDashboard },
-  { title: "Add Store", url: "/add-store", icon: Store },
-  { title: "HeatMaps", url: "/project-manager/load-site", icon: MapIcon },
-  { title: "Onboard Store", url: "/project-operations", icon: Settings },
-  { title: "Additional Assets", url: "/additional-assets", icon: Package }
+      { title: "Dashboard", url: "/project-manager/dashboard", icon: LayoutDashboard },
+      { title: "Add Store", url: "/add-store", icon: Store },
+      { title: "HeatMaps", url: "/project-manager/load-site", icon: MapIcon },
+      { title: "Onboard Store", url: "/project-operations", icon: Settings },
+      { title: "Additional Assets", url: "/additional-assets", icon: Package }
     ]
   },
+
   {
     title: "Engineering",
     url: "/engineering",
     icon: Wrench,
     subItems: [
-  { title: "My Heatmaps", url: "/engineering/my-heatmaps", icon: MapIcon },
-  { title: "Device Configurations", url: "/engineering/device-configurations", icon: Package }
+      { title: "My Heatmaps", url: "/engineering/my-heatmaps", icon: MapIcon },
+      { title: "Device Configurations", url: "/engineering/device-configurations", icon: Package }
     ]
   },
+
   { title: "Documents", url: "/documents", icon: FileText },
-  { 
-    title: "Vendors", 
-    url: "/vendors/overview", 
+
+  {
+    title: "Vendors",
+    url: "/vendors/overview",
     icon: Truck,
     subItems: [
       { title: "Overview", url: "/vendors/overview", icon: Truck },
@@ -83,18 +84,21 @@ const catalogItems = [
       { title: "Vendor Board", url: "/vendors/board", icon: Truck }
     ]
   },
+
   { title: "ISP Management", url: "/isp-management", icon: Wifi },
   { title: "Network Operations", url: "/network-operations", icon: Network },
   { title: "Reports", url: "/reports", icon: BarChart3 },
-  { 
-    title: "Settings", 
-    url: "/settings", 
+
+  {
+    title: "Settings",
+    url: "/settings",
     icon: SettingsIcon,
     subItems: [
       { title: "Users", url: "/users", icon: UsersIcon }
     ]
-  }
-  ,{ 
+  },
+
+  {
     title: "FortiManager",
     url: "/fortimanager",
     icon: Network,
@@ -106,98 +110,66 @@ const catalogItems = [
   }
 ];
 
-// Sidebar items allowed per role (by menu title). Admin lists are explicit to exclude engineering routes.
+
+// ================= ROLE FILTER =================
 const ROLE_ALLOWED_TITLES: Record<string, string[]> = {
-  admin:           ['Dashboard', 'Sales Management', 'Operations', 'Finance', 'Project Operations', 'Engineering', 'Documents', 'Vendors', 'ISP Management', 'Network Operations', 'Reports', 'Settings', 'FortiManager'],
-  operations:      ['Dashboard', 'Sales Management', 'Operations', 'Documents'],
-  finance:         ['Dashboard', 'Sales Management', 'Finance', 'Documents'],
-  project_manager: ['Dashboard', 'Operations', 'Project Operations', 'Vendors', 'Finance', 'Documents'],
-  engineering:     ['Dashboard', 'Engineering', 'Documents'],
-  vendors:         ['Dashboard', 'Vendors', 'Documents'],
-  isp:             ['Dashboard', 'ISP Management', 'Documents'],
-  network:         ['Dashboard', 'Network Operations', 'Documents'],
-  reports:         ['Dashboard', 'Reports', 'Documents'],
+  admin: ['Dashboard','Sales Management','Operations','Finance','Project Operations','Engineering','Documents','Vendors','ISP Management','Network Operations','Reports','Settings','FortiManager'],
+  operations: ['Dashboard','Sales Management','Operations','Documents'],
+  finance: ['Dashboard','Sales Management','Finance','Documents'],
+  project_manager: ['Dashboard','Operations','Project Operations','Vendors','Finance','Documents'],
+  engineering: ['Dashboard','Engineering','Documents'],
 };
 
+
+// ================= COMPONENT =================
 export function AppSidebar() {
   const { open } = useSidebar();
   const location = useLocation();
   const navigate = useNavigate();
-  const currentPath = location.pathname;
+
   const { signOut, user, userType } = useAuth();
-  const [visibleItems, setVisibleItems] = useState<typeof catalogItems>([]);
   const { has, loading: flagsLoading, flags } = useFeatureFlags();
-  const [userRoles, setUserRoles] = useState<string[]>([]);
-  const [userName, setUserName] = useState<string>("");
 
+  const [visibleItems, setVisibleItems] = useState<typeof catalogItems>([]);
+  const [userName, setUserName] = useState("");
+
+  // ===== USER =====
   useEffect(() => {
-    if (!user) {
-      setVisibleItems([]);
-      setUserRoles([]);
-      setUserName("");
-      return;
-    }
+    if (!user) return;
+    setUserName((user as any).full_name || (user as any).email || "User");
+  }, [user]);
 
-    // Load user roles and name from Django localStorage user
-    async function loadUserData() {
-      try {
-        // Use userType from useAuth (already loaded from localStorage)
-        const roleNames = userType ? [userType] : [];
-        setUserRoles(roleNames);
-        setUserName((user as any).full_name || (user as any).email || "User");
-      } catch (e) {
-        console.error('Error loading user data:', e);
-      }
-    }
-    loadUserData();
-  }, [user, userType]);
-
+  // ===== FILTER MENU =====
   useEffect(() => {
-    const alwaysShow = new Set(["FortiManager"]);
-    const allowedByRole = userType ? ROLE_ALLOWED_TITLES[userType] : undefined;
+    const allowed = userType ? ROLE_ALLOWED_TITLES[userType] : undefined;
 
-    const filtered = catalogItems.filter((item) => {
-      // Role-based filter: hide items not in the role's allowed list
-      if (allowedByRole && !allowedByRole.includes(item.title)) return false;
-
-      // Always show items in the whitelist regardless of feature flags (e.g., FortiManager)
-      if (alwaysShow.has(item.title)) return true;
-
-      // If flags are still loading, or there are no flags defined, show all items.
-      const totalFlags = (flags?.perUser ? Object.keys(flags.perUser).length : 0) + (flags?.global ? Object.keys(flags.global).length : 0);
-      if (flagsLoading || totalFlags === 0) return true;
-
-      // Otherwise check if user has feature access
-      if (!has(item.title)) return false;
+    const filtered = catalogItems.filter(item => {
+      if (allowed && !allowed.includes(item.title)) return false;
       return true;
     });
-    setVisibleItems(filtered);
-  }, [user, userType, has, flagsLoading, userRoles]);
 
-  const isActive = (path: string) => currentPath === path;
+    setVisibleItems(filtered);
+  }, [userType]);
+
+  const isActive = (path: string) => location.pathname === path;
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2 px-4 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
-            <span className="text-sm font-bold text-primary-foreground">
-              {userName.charAt(0).toUpperCase() || "N"}
-            </span>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500 text-white">
+            {userName.charAt(0).toUpperCase()}
           </div>
+
           {open && (
-            <div className="flex flex-col">
+            <div>
               <button
-                className="text-sm font-semibold text-sidebar-foreground text-left hover:underline focus:outline-none"
                 onClick={() => navigate("/profile")}
-                title="View Profile"
-                style={{ background: "none", border: "none", padding: 0, margin: 0, cursor: "pointer" }}
+                className="text-sm font-semibold"
               >
                 {userName}
               </button>
-              <span className="text-xs text-sidebar-foreground/60">
-                {userRoles.length > 0 ? userRoles.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ") : "User"}
-              </span>
+              <div className="text-xs text-gray-400">{userType}</div>
             </div>
           )}
         </div>
@@ -206,63 +178,66 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+
           <SidebarGroupContent>
             <SidebarMenu>
-              {visibleItems.map((item) => {
-                const hasSubItems = item.subItems && item.subItems.length > 0;
-                if (hasSubItems) {
+
+              {visibleItems.map(item => {
+                const hasSub = item.subItems && item.subItems.length > 0;
+
+                if (hasSub) {
                   return (
-                    <Collapsible key={item.title} asChild defaultOpen={currentPath.startsWith(item.url)}>
+                    <Collapsible key={item.title} asChild defaultOpen>
                       <SidebarMenuItem>
+
                         <CollapsibleTrigger asChild>
-                          <SidebarMenuButton isActive={isActive(item.url)}>
+                          <SidebarMenuButton>
                             <item.icon />
                             <span>{item.title}</span>
-                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                            <ChevronRight className="ml-auto" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
+
                         <CollapsibleContent>
                           <SidebarMenuSub>
-                            {item.subItems!.map((subItem) => (
-                              <SidebarMenuSubItem key={subItem.title}>
-                                <SidebarMenuSubButton asChild isActive={isActive(subItem.url)}>
-                                  <NavLink to={subItem.url}>
-                                    <subItem.icon className="h-4 w-4" />
-                                    <span>{subItem.title}</span>
-                                  </NavLink>
+                            {item.subItems!.map(sub => (
+                              <SidebarMenuSubItem key={sub.title}>
+                                <SidebarMenuSubButton asChild isActive={isActive(sub.url)}>
+                                  <Link to={sub.url}>
+                                    <sub.icon className="h-4 w-4" />
+                                    <span>{sub.title}</span>
+                                  </Link>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>
                             ))}
                           </SidebarMenuSub>
                         </CollapsibleContent>
+
                       </SidebarMenuItem>
                     </Collapsible>
                   );
                 }
+
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                      <NavLink to={item.url} end>
+                      <Link to={item.url}>
                         <item.icon />
                         <span>{item.title}</span>
-                      </NavLink>
+                      </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
               })}
+
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
-      <div className="mt-auto border-t border-sidebar-border p-4 space-y-2">
+      <div className="mt-auto p-4">
         {open && (
-          <Button
-            onClick={signOut}
-            variant="ghost"
-            className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"
-            size="sm"
-          >
+          <Button onClick={signOut} variant="ghost" className="w-full">
             <LogOut className="mr-2 h-4 w-4" />
             Sign Out
           </Button>

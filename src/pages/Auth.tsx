@@ -1,7 +1,3 @@
-// ONLY IMPORTANT CHANGE: removed `required` from Select
-// and added validation inside signup
-
-// (your imports remain SAME)
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,38 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 
 const API_URL = "http://10.4.4.53:8000";
 
-type UserType = "airowire" | "vendor" | "customer";
-
-const getAuthSchema = (userType: UserType) => {
-  if (userType === "airowire") {
-    return z.object({
-      password: z.string().min(6).max(72),
-      fullName: z.string().trim().min(1).max(100),
-      phone: z.string().trim().min(10),
-      email: z.string().trim().email().max(255)
-        .refine((email) => email.endsWith("@airowire.com"), {
-          message: "Airowire users must use @airowire.com email",
-        }),
-      department: z.string().min(1),
-    });
-  } else {
-    return z.object({
-      password: z.string().min(6).max(72),
-      fullName: z.string().trim().min(1).max(100),
-      phone: z.string().trim().min(10),
-      address: z.string().trim().min(5),
-      email: z.string().trim().email().max(255),
-    });
-  }
-};
-
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
-  const [userType, setUserType] = useState<UserType>("airowire");
+  const [userType, setUserType] = useState("airowire");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -54,9 +24,19 @@ export default function Auth() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem("auth_token");
     if (token) navigate("/");
   }, [navigate]);
+
+  const mapDepartmentToUserType = (dept: string) => {
+    if (dept === "PMO") return "project_manager";
+    if (dept === "Passive-Vendor") return "vendors";
+    if (dept === "Operations") return "operations";
+    if (dept === "Finance") return "finance";
+    if (dept === "Management") return "admin";
+    if (dept === "Engineering") return "engineering";
+    return "engineering";
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,82 +45,64 @@ export default function Auth() {
     try {
       if (isLogin) {
         const res = await fetch(`${API_URL}/api/auth/login/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Login failed');
+        if (!res.ok) throw new Error(data.detail || "Login failed");
 
-        localStorage.setItem('auth_token', data.token);
-        localStorage.setItem('auth_user', JSON.stringify(data.user));
+        localStorage.setItem("auth_token", data.token);
+        localStorage.setItem("auth_user", JSON.stringify(data.user));
         navigate("/");
 
         toast({ title: "Success", description: "Logged in successfully" });
 
       } else {
 
-        // ✅ NEW VALIDATION ADDED
         if (userType === "airowire" && !department) {
           throw new Error("Please select a department");
         }
 
-        const schema = getAuthSchema(userType);
-        const validatedData = schema.parse({
-          email,
-          password,
-          fullName,
-          phone,
-          ...(userType === "airowire" ? { department } : { address }),
-        });
+        const finalUserType =
+          userType === "airowire"
+            ? mapDepartmentToUserType(department)
+            : "vendors";
 
         const res = await fetch(`${API_URL}/api/auth/signup/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            email: validatedData.email,
-            password: validatedData.password,
-            full_name: validatedData.fullName,
-            phone: validatedData.phone,
-            address: userType !== 'airowire' ? (validatedData as any).address : null,
-            user_type: userType === 'airowire'
-              ? ((validatedData as any).department || 'engineering')
-              : 'vendors',
+            email,
+            password,
+            full_name: fullName,
+            phone,
+            address: userType !== "airowire" ? address : null,
+            user_type: finalUserType,
           }),
         });
 
-        const signupData = await res.json();
-
-        if (!res.ok) {
-          throw new Error(signupData.detail || 'Signup failed');
-        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Signup failed");
 
         toast({ title: "Success", description: "Account created successfully" });
         setIsLogin(true);
       }
 
-    } catch (error: any) {
-      if (error instanceof z.ZodError) {
-        toast({
-          title: "Validation Error",
-          description: error.errors[0].message,
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Error",
-          description: error.message || "Something went wrong",
-          variant: "destructive",
-        });
-      }
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Something went wrong",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>NaaS Dashboard</CardTitle>
@@ -154,7 +116,7 @@ export default function Auth() {
 
             {!isLogin && (
               <>
-                <Select value={userType} onValueChange={(v) => setUserType(v as UserType)}>
+                <Select value={userType} onValueChange={setUserType}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -175,8 +137,6 @@ export default function Auth() {
                 {userType === "airowire" && (
                   <div>
                     <Label>Department</Label>
-
-                    {/* ✅ FIXED (removed required) */}
                     <Select value={department} onValueChange={setDepartment}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select department" />
@@ -202,15 +162,21 @@ export default function Auth() {
               {loading ? "Loading..." : isLogin ? "Sign In" : "Sign Up"}
             </Button>
 
-            <div className="text-center mt-3">
+            <div style={{ marginTop: "15px", textAlign: "center" }}>
               <button
                 type="button"
                 onClick={() => setIsLogin(!isLogin)}
-                className="text-blue-500 hover:underline"
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#2563eb",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                }}
               >
                 {isLogin
-                  ? "Don't have an account? Sign up"
-                  : "Already have an account? Sign in"}
+                  ? "Don't have an account? Sign Up"
+                  : "Already have an account? Sign In"}
               </button>
             </div>
 
