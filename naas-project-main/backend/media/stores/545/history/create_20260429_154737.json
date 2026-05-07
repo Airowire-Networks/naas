@@ -1,0 +1,12 @@
+{
+  "type": "create",
+  "timestamp": "2026-04-29T15:47:37.871920",
+  "changes": {
+    "store": "hghh",
+    "store_code": "545",
+    "city": "BNG",
+    "location": "",
+    "has_floor_plan": false,
+    "status": "existing"
+  }
+}
