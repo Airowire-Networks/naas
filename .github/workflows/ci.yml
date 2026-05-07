@@ -3,34 +3,53 @@ name: Docker Compose Test
 on:
   push:
     branches: ["main"]
+  pull_request:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
+    # ✅ Checkout code
     - name: Checkout code
       uses: actions/checkout@v3
 
-    # ✅ Create .env (required for backend)
+    # ✅ Setup Node (for frontend build)
+    - name: Setup Node
+      uses: actions/setup-node@v3
+      with:
+        node-version: "18"
+
+    # ✅ Install & build frontend (FIXED PATH)
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm install
+
+    - name: Build frontend
+      run: |
+        cd frontend
+        npm run build
+
+    # ✅ Create .env for backend
     - name: Create .env
       run: |
         echo "DB_NAME=naas_db" >> .env
         echo "DB_USER=naas_user" >> .env
         echo "DB_PASSWORD=naas_password" >> .env
 
-    # ✅ Build and start containers
+    # ✅ Start full stack using Docker Compose
     - name: Run Docker Compose
       run: docker compose up --build -d
 
-    # ✅ Wait a bit (important)
+    # ✅ Wait for containers to start
     - name: Wait for startup
       run: sleep 30
 
-    # ✅ Check containers
+    # ✅ Check running containers
     - name: List containers
       run: docker ps -a
 
-    # ✅ Print logs (for debugging)
+    # ✅ Show logs (for debugging)
     - name: Show logs
       run: docker compose logs
