@@ -1,30 +1,36 @@
-name: Docker CI Pipeline
+name: Docker Compose Test
 
 on:
   push:
     branches: ["main"]
-  pull_request:
 
 jobs:
-  docker:
+  test:
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v3
 
-    - name: Set up Docker
-      uses: docker/setup-buildx-action@v3
+    # ✅ Create .env (required for backend)
+    - name: Create .env
+      run: |
+        echo "DB_NAME=naas_db" >> .env
+        echo "DB_USER=naas_user" >> .env
+        echo "DB_PASSWORD=naas_password" >> .env
 
-    - name: Build and start services
+    # ✅ Build and start containers
+    - name: Run Docker Compose
       run: docker compose up --build -d
 
-    - name: Wait for services
+    # ✅ Wait a bit (important)
+    - name: Wait for startup
       run: sleep 30
 
-    - name: Check containers
-      run: docker ps
+    # ✅ Check containers
+    - name: List containers
+      run: docker ps -a
 
-    - name: Show logs if failed
-      if: failure()
+    # ✅ Print logs (for debugging)
+    - name: Show logs
       run: docker compose logs
