@@ -12,9 +12,8 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Copy dependency manifests first for better layer caching
-COPY package.json package-lock.json ./
-
-# Clean install — fails fast if lock file is out of sync
+COPY frontend/package.json frontend/package-lock.json ./
+ Clean install — fails fast if lock file is out of sync
 RUN npm ci --frozen-lockfile
 
 # Copy source
